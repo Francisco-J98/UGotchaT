@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dvuutcsprbygb"]
 
 [ext_resource type="Script" uid="uid://bu4xt8t3mrefk" path="res://Scripts/Aplicacion.cs" id="1_y0jmx"]
+[ext_resource type="Texture2D" uid="uid://yg7cr7t8eeor" path="res://Graficos/UI/MenuUI.png" id="2_7h34r"]
 
 [node name="APLICACION" type="Control" unique_id=1852000097 node_paths=PackedStringArray("CtrlIntro", "_btnEntrar", "_btnActualizar", "_btnSalir", "_barraActualizacion", "_mensajeActualizacion", "CtrlAplicacion", "_campoLink", "_btnMP3", "_btnMP4", "_btnAtras", "_barraDescarga", "_mensajeDescarga")]
 texture_filter = 1
@@ -29,13 +30,20 @@ anchors_preset = 0
 offset_right = 1366.0
 offset_bottom = 768.0
 
+[node name="FondoUI" type="TextureRect" parent="MenuIntro" unique_id=753306974]
+layout_mode = 0
+offset_right = 1366.0
+offset_bottom = 768.0
+texture = ExtResource("2_7h34r")
+stretch_mode = 2
+
 [node name="TextoTitulo" type="RichTextLabel" parent="MenuIntro" unique_id=1321849014]
 texture_filter = 1
 layout_mode = 0
 offset_left = 435.0
-offset_top = 2.0
+offset_top = 102.0
 offset_right = 940.0
-offset_bottom = 207.0
+offset_bottom = 307.0
 bbcode_enabled = true
 text = "UGotchaT
 Descarga vídeos y músca de YouTube sin complicaciones"
@@ -74,7 +82,7 @@ texture_filter = 1
 layout_mode = 0
 offset_left = 948.0
 offset_top = 579.0
-offset_right = 1355.0
+offset_right = 1342.0
 offset_bottom = 648.0
 bbcode_enabled = true
 fit_content = true
@@ -111,10 +119,11 @@ text = "SALIR"
 [node name="ProgresoDescarga" type="ProgressBar" parent="MenuIntro" unique_id=590806683]
 texture_filter = 1
 layout_mode = 0
-offset_left = 6.0
+offset_left = 17.0
 offset_top = 652.0
-offset_right = 1361.0
+offset_right = 1343.0
 offset_bottom = 679.0
+show_percentage = false
 
 [node name="MenuAplicacion" type="Control" parent="." unique_id=540879050]
 visible = false
@@ -123,12 +132,19 @@ anchors_preset = 0
 offset_right = 1366.0
 offset_bottom = 768.0
 
+[node name="FondoUI" type="TextureRect" parent="MenuAplicacion" unique_id=49581104]
+layout_mode = 0
+offset_right = 1366.0
+offset_bottom = 768.0
+texture = ExtResource("2_7h34r")
+stretch_mode = 2
+
 [node name="TextoInstrucciones" type="RichTextLabel" parent="MenuAplicacion" unique_id=1847188429]
 layout_mode = 0
-offset_left = 10.0
-offset_top = 104.0
-offset_right = 1372.0
-offset_bottom = 235.0
+offset_left = 50.0
+offset_top = 125.0
+offset_right = 1342.0
+offset_bottom = 256.0
 bbcode_enabled = true
 text = "PASOS:
 1) Pega el enlace del vídeo o de la lista de reproducción en el campo de texto. Estos vídeos deben de ser públicos para no generar errores en la aplicación.
@@ -138,40 +154,41 @@ text = "PASOS:
 
 [node name="CampoEnlaceDescarga" type="LineEdit" parent="MenuAplicacion" unique_id=1282497379]
 layout_mode = 0
-offset_left = 5.0
+offset_left = 50.0
 offset_top = 302.0
-offset_right = 1033.0
+offset_right = 1218.0
 offset_bottom = 333.0
 placeholder_text = "Pega el enlace del vídeo o de la lista de reproducción aquí y pulsa en cualquiera de las dos opciones presentes."
 
 [node name="BtnMP3" type="Button" parent="MenuAplicacion" unique_id=1240736242]
 layout_mode = 0
-offset_left = 165.0
-offset_top = 437.0
-offset_right = 400.0
-offset_bottom = 505.0
+offset_left = 370.0
+offset_top = 435.0
+offset_right = 605.0
+offset_bottom = 503.0
 text = "Descargar .MP3"
 
 [node name="BtnMP4" type="Button" parent="MenuAplicacion" unique_id=20621121]
 layout_mode = 0
-offset_left = 657.0
-offset_top = 432.0
-offset_right = 892.0
-offset_bottom = 500.0
+offset_left = 850.0
+offset_top = 435.0
+offset_right = 1085.0
+offset_bottom = 503.0
 text = "Descargar .MP4"
 
 [node name="BtnAtras" type="Button" parent="MenuAplicacion" unique_id=1920363276]
 layout_mode = 0
-offset_left = 1282.0
-offset_top = 2.0
-offset_right = 1360.0
-offset_bottom = 70.0
+offset_left = 1265.0
+offset_top = 28.0
+offset_right = 1343.0
+offset_bottom = 96.0
 text = "<-"
 
 [node name="ProgresoDescarga" type="ProgressBar" parent="MenuAplicacion" unique_id=1964016039]
 layout_mode = 0
+offset_left = 17.0
 offset_top = 632.0
-offset_right = 1364.0
+offset_right = 1343.0
 offset_bottom = 659.0
 
 [node name="MensajeDescarga" type="RichTextLabel" parent="MenuAplicacion" unique_id=1638163771]

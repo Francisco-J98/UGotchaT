@@ -4,90 +4,82 @@ using System;
 using System.IO;
 using System.Diagnostics;
 
-namespace UGotchaT.Nucleo
+namespace UGotchaT.Nucleo;
+
+public sealed class BinariosManager
 {
-    public sealed class BinariosManager
+    public enum Plataforma { Windows, Linux }
+
+    public readonly record struct RutasBinarios(string YtDlp, string Ffmpeg, string Ffprobe);
+
+    private const string CarpetaUsuario = "user://Binarios";
+    private const int TamanoChunk = 1 << 20;
+
+    private const UnixFileMode Modo755 =
+        UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+        UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+        UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
+
+    public Plataforma PlataformaActual { get; } = OS.GetName() switch
     {
-        public enum Plataforma { Windows, Linux }
+        "Windows" => Plataforma.Windows,
+        "Linux" or "FreeBSD" or "NetBSD" or "OpenBSD" or "BSD" => Plataforma.Linux,
+        var otro => throw new PlatformNotSupportedException($"Sistema Operativo no soportado ({otro})")
+    };
 
-        public readonly record struct RutasBinarios(string YtDlp, string Ffmpeg, string Ffprobe);
+    public RutasBinarios GarantizarBinarios()
+    {
+        string dirUsuario = ProjectSettings.GlobalizePath(CarpetaUsuario);
+        Directory.CreateDirectory(dirUsuario);
 
-        private const string CarpetaUsuario = "user://Binarios";
-
-        public Plataforma PlataformaActual { get; }
-
-        public BinariosManager()
+        (string origen, string ytDlp, string ffmpeg, string ffprobe) = PlataformaActual switch
         {
-            PlataformaActual = OS.GetName() switch
-            {
-                "Windows" => Plataforma.Windows,
-                "Linux" or "FreeBSD" or "NetBSD" or "OpenBSD" or "BSD" => Plataforma.Linux,
-                var otro => throw new PlatformNotSupportedException($"Sistema Operativo no soportado ({otro})")
-            };
+            Plataforma.Windows => ("res://Binarios/BinariosWindowsBase", "yt-dlp.exe", "ffmpeg.exe", "ffprobe.exe"),
+            Plataforma.Linux => ("res://Binarios/BinariosLinuxBase", "yt-dlp_linux", "ffmpeg", "ffprobe"),
+            _ => throw new UnreachableException()
+        };
+
+        var rutas = new RutasBinarios(
+            CopiarSiNoExiste(origen, ytDlp, dirUsuario),
+            CopiarSiNoExiste(origen, ffmpeg, dirUsuario),
+            CopiarSiNoExiste(origen, ffprobe, dirUsuario));
+
+        if (PlataformaActual == Plataforma.Linux)
+        {
+            OtorgarPermisoEjecucion(rutas.YtDlp);
+            OtorgarPermisoEjecucion(rutas.Ffmpeg);
+            OtorgarPermisoEjecucion(rutas.Ffprobe);
         }
 
-        public RutasBinarios GarantizarBinarios()
-        {
-            var dirUsuario = ProjectSettings.GlobalizePath(CarpetaUsuario);
-            Directory.CreateDirectory(dirUsuario);
-
-            (string origenCarpeta, string ytDlpNombre, string ffmpegNombre, string ffprobeNombre) = PlataformaActual switch
-            {
-                Plataforma.Windows => ("res://Binarios/BinariosWindowsBase", "yt-dlp.exe", "ffmpeg.exe", "ffprobe.exe"),
-                Plataforma.Linux => ("res://Binarios/BinariosLinuxBase", "yt-dlp_linux", "ffmpeg", "ffprobe"),
-                _ => throw new UnreachableException()
-            };
-
-            string ytDlpDestino = CopiarSiNoExiste(origenCarpeta, ytDlpNombre, dirUsuario);
-            string ffmpegDestino = CopiarSiNoExiste(origenCarpeta, ffmpegNombre, dirUsuario);
-            string ffprobeDestino = CopiarSiNoExiste(origenCarpeta, ffprobeNombre, dirUsuario);
-
-            if (PlataformaActual == Plataforma.Linux)
-            {
-                OtorgarPermisoEjecucion(ytDlpDestino);
-                OtorgarPermisoEjecucion(ffmpegDestino);
-                OtorgarPermisoEjecucion(ffprobeDestino);
-            }
-
-            return new RutasBinarios(ytDlpDestino, ffmpegDestino, ffprobeDestino);
-        }
-
-        public RutasBinarios ObtenerRutasSinGarantizar()
-        {
-            var dirUsuario = ProjectSettings.GlobalizePath(CarpetaUsuario);
-            return PlataformaActual switch
-            {
-                Plataforma.Windows => new RutasBinarios(Path.Combine(dirUsuario, "yt-dlp.exe"), Path.Combine(dirUsuario, "ffmpeg.exe"), Path.Combine(dirUsuario, "ffprobe.exe")),
-                Plataforma.Linux => new RutasBinarios(Path.Combine(dirUsuario, "yt-dlp_linux"), Path.Combine(dirUsuario, "ffmpeg"), Path.Combine(dirUsuario, "ffprobe")),
-                _ => throw new UnreachableException()
-            };
-        }
-
-        private static string CopiarSiNoExiste(string origenCarpetaRes, string nombreArchivo, string dirUsuario)
-        {
-            string destino = Path.Combine(dirUsuario, nombreArchivo);
-            if (File.Exists(destino))
-                return destino;
-
-            string origenRes = $"{origenCarpetaRes}/{nombreArchivo}";
-            using var archivoOrigen = Godot.FileAccess.Open(origenRes, Godot.FileAccess.ModeFlags.Read);
-            if (archivoOrigen is null)
-                throw new FileNotFoundException($"Binario base no encontrado en {origenRes}. Error: {Godot.FileAccess.GetOpenError()}");
-
-            byte[] datos = archivoOrigen.GetBuffer((long)archivoOrigen.GetLength());
-            File.WriteAllBytes(destino, datos);
-            return destino;
-        }
-
-        private static void OtorgarPermisoEjecucion(string rutaAbsoluta)
-        {
-            using var proceso = new Process();
-            proceso.StartInfo.FileName = "chmod";
-            proceso.StartInfo.ArgumentList.Add("+x");
-            proceso.StartInfo.ArgumentList.Add(rutaAbsoluta);
-            proceso.StartInfo.UseShellExecute = false;
-            proceso.Start();
-            proceso.WaitForExit();
-        }
+        return rutas;
     }
+
+    private static string CopiarSiNoExiste(string carpetaRes, string nombre, string dirUsuario)
+    {
+        string destino = Path.Combine(dirUsuario, nombre);
+        if (File.Exists(destino))
+            return destino;
+
+        string origenRes = $"{carpetaRes}/{nombre}";
+        using var origen = Godot.FileAccess.Open(origenRes, Godot.FileAccess.ModeFlags.Read)
+            ?? throw new FileNotFoundException($"Binario base no encontrado en {origenRes}. Error: {Godot.FileAccess.GetOpenError()}");
+
+        string tmp = destino + ".tmp";
+        using (var salida = File.Create(tmp))
+        {
+            long restante = (long)origen.GetLength();
+            while (restante > 0)
+            {
+                byte[] chunk = origen.GetBuffer(Math.Min(restante, TamanoChunk));
+                if (chunk.Length == 0) break;
+                salida.Write(chunk);
+                restante -= chunk.Length;
+            }
+        }
+
+        File.Move(tmp, destino, overwrite: true);
+        return destino;
+    }
+
+    internal static void OtorgarPermisoEjecucion(string ruta) => File.SetUnixFileMode(ruta, Modo755);
 }

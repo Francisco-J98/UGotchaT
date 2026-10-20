@@ -28,158 +28,133 @@ public partial class Aplicacion : Node
     [Export] private ProgressBar _barraDescarga = null!;
     [Export] private RichTextLabel _mensajeDescarga = null!;
 
-    private BinariosManager _binariosManager = null!;
-    private ActualizadorService _actualizador = null!;
-    private DescargaService _descargador = null!;
+    private readonly BinariosManager _binariosManager = new();
+    private readonly ActualizadorService _actualizador = new();
+    private readonly DescargaService _descargador = new();
     private BinariosManager.RutasBinarios _rutas;
 
     private CancellationTokenSource? _ctsDescarga;
-    private Task? _tareaDescargaActual;
-
     private CancellationTokenSource? _ctsActualizacion;
 
     public override void _Ready()
     {
-        _binariosManager = new BinariosManager();
-        _actualizador = new ActualizadorService();
-        _descargador = new DescargaService();
         _rutas = _binariosManager.GarantizarBinarios();
 
-        CtrlIntro.Visible = true;
-        CtrlAplicacion.Visible = false;
+        CambiarPantalla(intro: true);
 
         _mensajeDescarga.BbcodeEnabled = true;
-        _mensajeDescarga.MetaClicked += ruta => OS.ShellShowInFileManager(ruta.AsString());
+        _mensajeActualizacion.BbcodeEnabled = true;
 
+        _mensajeDescarga.MetaClicked += OnMetaClicked;
         _btnEntrar.Pressed += OnEntrarPresionado;
-        _btnActualizar.Pressed += () => _ = OnActualizarPresionadoAsync();
-        _btnSalir.Pressed += () => GetTree().Quit();
+        _btnActualizar.Pressed += OnActualizarPresionado;
+        _btnSalir.Pressed += OnSalirPresionado;
         _btnAtras.Pressed += OnAtrasPresionado;
-        _btnMP3.Pressed += () => _ = IniciarDescargaAsync(FormatoDescarga.Mp3);
-        _btnMP4.Pressed += () => _ = IniciarDescargaAsync(FormatoDescarga.Mp4);
+        _btnMP3.Pressed += OnMp3Presionado;
+        _btnMP4.Pressed += OnMp4Presionado;
     }
 
-    private void OnEntrarPresionado()
+    public override void _ExitTree()
     {
-        CtrlIntro.Visible = false;
-        CtrlAplicacion.Visible = true;
-    }
+        _mensajeDescarga.MetaClicked -= OnMetaClicked;
+        _btnEntrar.Pressed -= OnEntrarPresionado;
+        _btnActualizar.Pressed -= OnActualizarPresionado;
+        _btnSalir.Pressed -= OnSalirPresionado;
+        _btnAtras.Pressed -= OnAtrasPresionado;
+        _btnMP3.Pressed -= OnMp3Presionado;
+        _btnMP4.Pressed -= OnMp4Presionado;
 
-    private void OnAtrasPresionado()
-    {
-        CtrlAplicacion.Visible = false;
-        CtrlIntro.Visible = true;
-    }
-
-    private async Task OnActualizarPresionadoAsync()
-    {
-        _btnActualizar.Disabled = true;
-        _btnEntrar.Disabled = true;
-        _btnSalir.Disabled = true;
-
-        if (_tareaDescargaActual is { IsCompleted: false })
-        {
-            _mensajeActualizacion.Text = "Deteniendo descarga en curso antes de actualizar...";
-            _ctsDescarga?.Cancel();
-            try { await _tareaDescargaActual; }
-            catch (OperationCanceledException) { /* ESPERADO */ }
-            catch { /* FIN */ }
-        }
-
+        _ctsDescarga?.Cancel();
         _ctsActualizacion?.Cancel();
-        _ctsActualizacion = new CancellationTokenSource();
+        _ctsDescarga?.Dispose();
+        _ctsActualizacion?.Dispose();
+        _actualizador.Dispose();
+    }
 
-        var progreso = new Progress<(double progreso, string mensaje)>(datos =>
-        {
-            if (datos.progreso >= 0)
-                _barraActualizacion.Value = datos.progreso * 100.0;
-            _mensajeActualizacion.Text = datos.mensaje;
-        });
+    private void OnMetaClicked(Variant ruta) => OS.ShellShowInFileManager(ruta.AsString());
+    private void OnSalirPresionado() => GetTree().Quit();
+    private void OnActualizarPresionado() => _ = ActualizarAsync();
+    private void OnMp3Presionado() => _ = DescargarAsync(FormatoDescarga.Mp3);
+    private void OnMp4Presionado() => _ = DescargarAsync(FormatoDescarga.Mp4);
+    private void OnEntrarPresionado() => CambiarPantalla(intro: false);
+    private void OnAtrasPresionado() => CambiarPantalla(intro: true);
+
+    private void CambiarPantalla(bool intro)
+    {
+        CtrlIntro.Visible = intro;
+        CtrlAplicacion.Visible = !intro;
+    }
+
+    private static Progress<(double progreso, string mensaje)> CrearProgreso(ProgressBar barra, RichTextLabel etiqueta) => new(datos =>
+    {
+        if (datos.progreso >= 0)
+            barra.Value = datos.progreso * 100.0;
+        etiqueta.Text = datos.mensaje.Replace("[", "[lb]");
+    });
+
+    private async Task ActualizarAsync()
+    {
+        _btnActualizar.Disabled = _btnEntrar.Disabled = _btnSalir.Disabled = true;
+
+        _ctsActualizacion?.Dispose();
+        _ctsActualizacion = new CancellationTokenSource();
 
         try
         {
-            await _actualizador.ActualizarTodoAsync(_rutas, _binariosManager.PlataformaActual, progreso, _ctsActualizacion.Token);
+            await _actualizador.ActualizarTodoAsync(_rutas, _binariosManager.PlataformaActual, CrearProgreso(_barraActualizacion, _mensajeActualizacion), _ctsActualizacion.Token);
             _mensajeActualizacion.Text = "[color=green]Binarios actualizados correctamente.[/color]";
         }
-		
         catch (OperationCanceledException)
         {
             _mensajeActualizacion.Text = "Actualización cancelada.";
         }
-		
         catch (Exception ex)
         {
-            _mensajeActualizacion.Text = $"[color=red]Error al actualizar: {ex.Message}[/color]";
+            _mensajeActualizacion.Text = $"[color=red]Error al actualizar: {ex.Message.Replace("[", "[lb]")}[/color]";
             GD.PrintErr($"Error actualizando binarios: {ex}");
         }
-		
         finally
         {
-            _btnActualizar.Disabled = false;
-            _btnEntrar.Disabled = false;
-            _btnSalir.Disabled = false;
+            _btnActualizar.Disabled = _btnEntrar.Disabled = _btnSalir.Disabled = false;
         }
     }
 
-    private async Task IniciarDescargaAsync(FormatoDescarga formato)
+    private async Task DescargarAsync(FormatoDescarga formato)
     {
         string url = _campoLink.Text.Trim();
-		
-        if (string.IsNullOrEmpty(url))
+
+        if (url.Length == 0)
         {
             _mensajeDescarga.Text = "[color=red]Introduce un enlace válido.[/color]";
             return;
         }
 
-        _btnMP3.Disabled = true;
-        _btnMP4.Disabled = true;
-        _btnAtras.Disabled = true;
-        
-        _ctsDescarga?.Cancel();
+        _btnMP3.Disabled = _btnMP4.Disabled = _btnAtras.Disabled = true;
+
+        _ctsDescarga?.Dispose();
         _ctsDescarga = new CancellationTokenSource();
 
         string carpetaSalida = OS.GetSystemDir(OS.SystemDir.Downloads);
         System.IO.Directory.CreateDirectory(carpetaSalida);
 
-        var progreso = new Progress<(double progreso, string mensaje)>(datos =>
-        {
-            if (datos.progreso >= 0)
-                _barraDescarga.Value = datos.progreso * 100.0;
-            _mensajeDescarga.Text = datos.mensaje;
-        });
-
-        var tarea = _descargador.DescargarAsync(_rutas, url, formato, carpetaSalida, progreso, _ctsDescarga.Token);
-        _tareaDescargaActual = tarea;
-
         try
         {
-            await tarea;
+            await _descargador.DescargarAsync(_rutas, url, formato, carpetaSalida, CrearProgreso(_barraDescarga, _mensajeDescarga), _ctsDescarga.Token);
             _mensajeDescarga.Text = $"[color=green]Descarga completada. Guardado en:[/color]\n[url={carpetaSalida}]{carpetaSalida}[/url]";
+            _campoLink.Text = $"";
         }
-		
         catch (OperationCanceledException)
         {
             _mensajeDescarga.Text = "Descarga cancelada.";
         }
-		
         catch (Exception ex)
         {
-            _mensajeDescarga.Text = $"[color=red]Error: {ex.Message}[/color]";
+            _mensajeDescarga.Text = $"[color=red]Error: {ex.Message.Replace("[", "[lb]")}[/color]";
             GD.PrintErr($"Error en descarga: {ex}");
         }
-		
         finally
         {
-            _btnMP3.Disabled = false;
-            _btnMP4.Disabled = false;
-            _btnAtras.Disabled = false;
+            _btnMP3.Disabled = _btnMP4.Disabled = _btnAtras.Disabled = false;
         }
-    }
-
-    public override void _ExitTree()
-    {
-        _ctsDescarga?.Cancel();
-        _ctsActualizacion?.Cancel();
-        _actualizador.Dispose();
     }
 }

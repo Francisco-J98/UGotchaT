@@ -1,5 +1,4 @@
 #nullable enable
-
 using System;
 using System.IO;
 using System.Net;
@@ -7,6 +6,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Net.Http.Json;
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Threading.Tasks;
 using System.Security.Cryptography;
@@ -14,22 +14,15 @@ using System.Text.Json.Serialization;
 
 namespace UGotchaT.Nucleo;
 
-public sealed partial class ActualizadorService : IDisposable
+public sealed class ActualizadorService : IDisposable
 {
-    private readonly HttpClient _http = new()
-    {
-        Timeout = TimeSpan.FromMinutes(5)
-    };
+    private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
 
     private const string UrlReleaseYtDlp = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest";
     private const string UrlFfmpegWindows = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
     private const string UrlFfmpegLinux = "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz";
 
-    public ActualizadorService()
-    {
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("TuApp/1.0 (+https://tudominio.example)");
-        _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-    }
+    public ActualizadorService() => _http.DefaultRequestHeaders.UserAgent.ParseAdd("UGotchaT/1.0");
 
     public async Task ActualizarTodoAsync(BinariosManager.RutasBinarios rutas, BinariosManager.Plataforma plataforma, IProgress<(double progreso, string mensaje)> progreso, CancellationToken ct = default)
     {
@@ -42,126 +35,134 @@ public sealed partial class ActualizadorService : IDisposable
         progreso.Report((1.0, "Actualización completada."));
     }
 
-    private async Task ActualizarYtDlpAsync(string destinoYtDlp, BinariosManager.Plataforma plataforma, IProgress<(double, string)> progreso, CancellationToken ct)
+    private async Task ActualizarYtDlpAsync(string destino, BinariosManager.Plataforma plataforma, IProgress<(double, string)> progreso, CancellationToken ct)
     {
         ReleaseGitHub release = await ObtenerReleaseYtDlpAsync(ct);
 
-        string nombreEsperado = plataforma == BinariosManager.Plataforma.Windows ? "yt-dlp.exe" : "yt-dlp_linux";
-        var asset = Array.Find(release.Assets, a => a.Name == nombreEsperado) ?? throw new InvalidOperationException($"No se encontró el asset '{nombreEsperado}' en la release.");
+        string nombre = plataforma == BinariosManager.Plataforma.Windows ? "yt-dlp.exe" : "yt-dlp_linux";
+        var asset = Array.Find(release.Assets, a => a.Name == nombre) ?? throw new InvalidOperationException($"No se encontró el asset '{nombre}' en la release.");
+        var sumas = Array.Find(release.Assets, a => a.Name is "SHA2-256SUMS" or "SHA2-256SUMS.txt");
 
-        var assetSumas = Array.Find(release.Assets, a => a.Name is "SHA2-256SUMS" or "SHA2-256SUMS.txt");
+        string temporal = await DescargarArchivoAsync(asset.DownloadUrl, destino, progreso, 0.0, 0.45, ct);
 
-        string temporal = await DescargarArchivoConProgresoAsync(asset.DownloadUrl, destinoYtDlp, progreso, 0.0, 0.45, ct);
-
-        if (assetSumas is not null)
+        try
         {
-            progreso.Report((0.47, "Verificando integridad de yt-dlp..."));
-            bool valido = await VerificarChecksumAsync(temporal, assetSumas.DownloadUrl, nombreEsperado, ct);
-            if (!valido)
+            if (sumas is not null)
             {
-                File.Delete(temporal);
-                throw new InvalidOperationException($"La suma de verificación de '{nombreEsperado}' no coincide. Descarga descartada por seguridad.");
+                progreso.Report((0.47, "Verificando integridad de yt-dlp..."));
+                if (!await VerificarChecksumAsync(temporal, sumas.DownloadUrl, nombre, ct))
+                    throw new InvalidOperationException($"La suma de verificación de '{nombre}' no coincide. Descarga descartada por seguridad.");
             }
+
+            File.Move(temporal, destino, overwrite: true);
+        }
+        catch
+        {
+            try { File.Delete(temporal); } catch { /* best-effort */ }
+            throw;
         }
 
-        File.Move(temporal, destinoYtDlp, overwrite: true);
-
         if (plataforma == BinariosManager.Plataforma.Linux)
-            OtorgarPermisoEjecucionEstatico(destinoYtDlp);
+            BinariosManager.OtorgarPermisoEjecucion(destino);
     }
 
     private async Task<ReleaseGitHub> ObtenerReleaseYtDlpAsync(CancellationToken ct)
     {
-        using var respuesta = await _http.GetAsync(UrlReleaseYtDlp, ct);
+        using var peticion = new HttpRequestMessage(HttpMethod.Get, UrlReleaseYtDlp);
+        peticion.Headers.Accept.ParseAdd("application/vnd.github+json");
+        using var respuesta = await _http.SendAsync(peticion, ct);
 
         if (!respuesta.IsSuccessStatusCode)
         {
-            if (respuesta.StatusCode is HttpStatusCode.Forbidden or (HttpStatusCode)429)
+            if (respuesta.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
             {
-                bool esRateLimit = respuesta.Headers.TryGetValues("X-RateLimit-Remaining", out var valores) && valores.FirstOrDefault() == "0";
+                bool rateLimit = respuesta.Headers.TryGetValues("X-RateLimit-Remaining", out var rem) && rem.FirstOrDefault() == "0";
+                if (!rateLimit)
+                    throw new InvalidOperationException("GitHub rechazó la petición (403). Prueba de nuevo más tarde.");
 
-                string reinicio = "";
-                if (esRateLimit && respuesta.Headers.TryGetValues("X-RateLimit-Reset", out var reset) && long.TryParse(reset.FirstOrDefault(), out long epoch))
-                {
-                    var hora = DateTimeOffset.FromUnixTimeSeconds(epoch).ToLocalTime();
-                    reinicio = $" Podrás reintentar a partir de las {hora:HH:mm}.";
-                }
-
-                throw new InvalidOperationException(esRateLimit ? $"Límite de peticiones a GitHub alcanzado, prueba en unos minutos.{reinicio}" : $"GitHub rechazó la petición (403). Prueba de nuevo más tarde.");
+                string reinicio = respuesta.Headers.TryGetValues("X-RateLimit-Reset", out var reset) && long.TryParse(reset.FirstOrDefault(), out long epoch)
+                    ? $" Podrás reintentar a partir de las {DateTimeOffset.FromUnixTimeSeconds(epoch).ToLocalTime():HH:mm}."
+                    : "";
+                throw new InvalidOperationException($"Límite de peticiones a GitHub alcanzado, prueba en unos minutos.{reinicio}");
             }
 
             throw new InvalidOperationException($"No se pudo consultar la última versión de yt-dlp (HTTP {(int)respuesta.StatusCode}).");
         }
 
-        return await respuesta.Content.ReadFromJsonAsync<ReleaseGitHub>(cancellationToken: ct) ?? throw new InvalidOperationException("Respuesta de GitHub vacía o con formato inesperado.");
+        return await respuesta.Content.ReadFromJsonAsync<ReleaseGitHub>(ct) ?? throw new InvalidOperationException("Respuesta de GitHub vacía o con formato inesperado.");
     }
 
-    private async Task<bool> VerificarChecksumAsync(string archivoDescargado, string urlSumas, string nombreArchivo, CancellationToken ct)
+    private async Task<bool> VerificarChecksumAsync(string archivo, string urlSumas, string nombre, CancellationToken ct)
     {
         string contenido = await _http.GetStringAsync(urlSumas, ct);
 
-        string? lineaEsperada = contenido.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault(l => l.EndsWith(nombreArchivo, StringComparison.Ordinal));
+        string? hashEsperado = null;
+        foreach (string linea in contenido.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            string[] partes = linea.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (partes.Length == 2 && partes[1].TrimStart('*') == nombre)
+            {
+                hashEsperado = partes[0];
+                break;
+            }
+        }
 
-        if (lineaEsperada is null)
-            return true;
+        if (hashEsperado is null)
+            return false;
 
-        string hashEsperado = lineaEsperada.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
-
-        await using var stream = File.OpenRead(archivoDescargado);
-        byte[] hashCalculado = await SHA256.HashDataAsync(stream, ct);
-        string hashCalculadoHex = Convert.ToHexStringLower(hashCalculado);
-
-        return string.Equals(hashEsperado, hashCalculadoHex, StringComparison.OrdinalIgnoreCase);
+        await using var stream = File.OpenRead(archivo);
+        string calculado = Convert.ToHexStringLower(await SHA256.HashDataAsync(stream, ct));
+        return string.Equals(hashEsperado, calculado, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task ActualizarFfmpegAsync(BinariosManager.RutasBinarios rutas, BinariosManager.Plataforma plataforma, IProgress<(double, string)> progreso, CancellationToken ct)
     {
-        string urlPaquete = plataforma == BinariosManager.Plataforma.Windows ? UrlFfmpegWindows : UrlFfmpegLinux;
-        string archivoTemporal = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}_{Path.GetFileName(urlPaquete)}");
+        bool win = plataforma == BinariosManager.Plataforma.Windows;
+        string url = win ? UrlFfmpegWindows : UrlFfmpegLinux;
+        string baseTmp = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}_{Path.GetFileName(url)}");
 
-        await DescargarArchivoDirectoAsync(urlPaquete, archivoTemporal, progreso, 0.5, 0.9, ct);
-
-        progreso.Report((0.92, "Extrayendo ffmpeg/ffprobe..."));
+        string paquete = await DescargarArchivoAsync(url, baseTmp, progreso, 0.5, 0.9, ct);
         string dirExtraccion = Path.Combine(Path.GetTempPath(), "ffmpeg_extract_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dirExtraccion);
 
         try
         {
-            if (plataforma == BinariosManager.Plataforma.Windows)
-                ExtraerZip(archivoTemporal, dirExtraccion);
+            progreso.Report((0.92, "Extrayendo ffmpeg/ffprobe..."));
+            Directory.CreateDirectory(dirExtraccion);
+
+            if (win)
+                await Task.Run(() => ZipFile.ExtractToDirectory(paquete, dirExtraccion, overwriteFiles: true), ct);
             else
-                ExtraerTarXz(archivoTemporal, dirExtraccion);
+                await ExtraerTarXzAsync(paquete, dirExtraccion, ct);
 
-            string nombreFfmpeg = plataforma == BinariosManager.Plataforma.Windows ? "ffmpeg.exe" : "ffmpeg";
-            string nombreFfprobe = plataforma == BinariosManager.Plataforma.Windows ? "ffprobe.exe" : "ffprobe";
-
-            string rutaFfmpegExtraida = BuscarArchivoRecursivo(dirExtraccion, nombreFfmpeg) ?? throw new FileNotFoundException($"No se encontró {nombreFfmpeg} en el paquete descargado.");
-            string rutaFfprobeExtraida = BuscarArchivoRecursivo(dirExtraccion, nombreFfprobe) ?? throw new FileNotFoundException($"No se encontró {nombreFfprobe} en el paquete descargado.");
-
-            string ffmpegTmp = rutas.Ffmpeg + ".tmp";
-            string ffprobeTmp = rutas.Ffprobe + ".tmp";
-
-            File.Copy(rutaFfmpegExtraida, ffmpegTmp, overwrite: true);
-            File.Copy(rutaFfprobeExtraida, ffprobeTmp, overwrite: true);
-
-            File.Move(ffmpegTmp, rutas.Ffmpeg, overwrite: true);
-            File.Move(ffprobeTmp, rutas.Ffprobe, overwrite: true);
-
-            if (plataforma == BinariosManager.Plataforma.Linux)
+            await Task.Run(() =>
             {
-                OtorgarPermisoEjecucionEstatico(rutas.Ffmpeg);
-                OtorgarPermisoEjecucionEstatico(rutas.Ffprobe);
+                Instalar(dirExtraccion, win ? "ffmpeg.exe" : "ffmpeg", rutas.Ffmpeg);
+                Instalar(dirExtraccion, win ? "ffprobe.exe" : "ffprobe", rutas.Ffprobe);
+            }, ct);
+
+            if (!win)
+            {
+                BinariosManager.OtorgarPermisoEjecucion(rutas.Ffmpeg);
+                BinariosManager.OtorgarPermisoEjecucion(rutas.Ffprobe);
             }
         }
-		
         finally
         {
-            try { File.Delete(archivoTemporal); } catch { /* best-effort */ }
+            try { File.Delete(paquete); } catch { /* best-effort */ }
             try { Directory.Delete(dirExtraccion, recursive: true); } catch { /* best-effort */ }
         }
     }
 
-    private async Task<string> DescargarArchivoConProgresoAsync(string url, string destino, IProgress<(double, string)> progreso, double rangoInicio, double rangoFin, CancellationToken ct)
+    private static void Instalar(string dirOrigen, string nombre, string destino)
+    {
+        string origen = Directory.EnumerateFiles(dirOrigen, nombre, SearchOption.AllDirectories).FirstOrDefault() ?? throw new FileNotFoundException($"No se encontró {nombre} en el paquete descargado.");
+        string tmp = destino + ".tmp";
+        File.Copy(origen, tmp, overwrite: true);
+        File.Move(tmp, destino, overwrite: true);
+    }
+
+    /// <summary>Descarga a <paramref name="destino"/>.tmp y devuelve esa ruta.</summary>
+    private async Task<string> DescargarArchivoAsync(string url, string destino, IProgress<(double, string)> progreso, double inicio, double fin, CancellationToken ct)
     {
         string temporal = destino + ".tmp";
 
@@ -170,24 +171,26 @@ public sealed partial class ActualizadorService : IDisposable
             using var respuesta = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             respuesta.EnsureSuccessStatusCode();
 
-            long? total = respuesta.Content.Headers.ContentLength;
-            await using (var streamOrigen = await respuesta.Content.ReadAsStreamAsync(ct))
-            await using (var streamDestino = File.Create(temporal))
+            long total = respuesta.Content.Headers.ContentLength ?? 0;
+            string nombre = Path.GetFileName(destino);
+
+            await using (var origen = await respuesta.Content.ReadAsStreamAsync(ct))
+            await using (var salida = File.Create(temporal))
             {
                 byte[] buffer = new byte[81920];
                 long leidoTotal = 0;
-                int leidos;
-                while ((leidos = await streamOrigen.ReadAsync(buffer, ct)) > 0)
+                int ultimoPct = -1, leidos;
+
+                while ((leidos = await origen.ReadAsync(buffer, ct)) > 0)
                 {
-                    await streamDestino.WriteAsync(buffer.AsMemory(0, leidos), ct);
+                    await salida.WriteAsync(buffer.AsMemory(0, leidos), ct);
                     leidoTotal += leidos;
 
-                    if (total is > 0)
-                    {
-                        double fraccion = (double)leidoTotal / total.Value;
-                        double global = rangoInicio + (fraccion * (rangoFin - rangoInicio));
-                        progreso.Report((global, $"Descargando {Path.GetFileName(destino)}... {fraccion:P0}"));
-                    }
+                    if (total <= 0) continue;
+                    int pct = (int)(leidoTotal * 100 / total);
+                    if (pct == ultimoPct) continue;
+                    ultimoPct = pct;
+                    progreso.Report((inicio + pct / 100.0 * (fin - inicio), $"Descargando {nombre}... {pct}%"));
                 }
             }
 
@@ -195,62 +198,43 @@ public sealed partial class ActualizadorService : IDisposable
         }
         catch
         {
-            try { if (File.Exists(temporal)) File.Delete(temporal); } catch { /* best-effort */ }
+            try { File.Delete(temporal); } catch { /* best-effort */ }
             throw;
         }
     }
 
-    private async Task DescargarArchivoDirectoAsync(string url, string destino, IProgress<(double, string)> progreso, double rangoInicio, double rangoFin, CancellationToken ct)
+    private static async Task ExtraerTarXzAsync(string tarXz, string destino, CancellationToken ct)
     {
-        string temporal = await DescargarArchivoConProgresoAsync(url, destino, progreso, rangoInicio, rangoFin, ct);
-        File.Move(temporal, destino, overwrite: true);
-    }
-
-    private static void ExtraerZip(string zipPath, string destino) => ZipFile.ExtractToDirectory(zipPath, destino, overwriteFiles: true);
-
-    private static void ExtraerTarXz(string tarXzPath, string destino)
-    {
-        using var proceso = new System.Diagnostics.Process();
+        using var proceso = new Process();
         proceso.StartInfo.FileName = "tar";
         proceso.StartInfo.ArgumentList.Add("-xJf");
-        proceso.StartInfo.ArgumentList.Add(tarXzPath);
+        proceso.StartInfo.ArgumentList.Add(tarXz);
         proceso.StartInfo.ArgumentList.Add("-C");
         proceso.StartInfo.ArgumentList.Add(destino);
         proceso.StartInfo.UseShellExecute = false;
         proceso.Start();
-        proceso.WaitForExit();
+
+        try { await proceso.WaitForExitAsync(ct); }
+        catch (OperationCanceledException)
+        {
+            try { proceso.Kill(entireProcessTree: true); } catch { /* ya terminado */ }
+            throw;
+        }
 
         if (proceso.ExitCode != 0)
             throw new InvalidOperationException($"Fallo al extraer con tar (código {proceso.ExitCode}). ¿Está 'tar' instalado?");
-    }
-
-    private static string? BuscarArchivoRecursivo(string dir, string nombre) => Directory.EnumerateFiles(dir, nombre, SearchOption.AllDirectories).FirstOrDefault();
-
-    private static void OtorgarPermisoEjecucionEstatico(string ruta)
-    {
-        using var proceso = new System.Diagnostics.Process();
-        proceso.StartInfo.FileName = "chmod";
-        proceso.StartInfo.ArgumentList.Add("+x");
-        proceso.StartInfo.ArgumentList.Add(ruta);
-        proceso.StartInfo.UseShellExecute = false;
-        proceso.Start();
-        proceso.WaitForExit();
     }
 
     public void Dispose() => _http.Dispose();
 
     private sealed class ReleaseGitHub
     {
-        [JsonPropertyName("assets")]
-        public AssetGitHub[] Assets { get; set; } = [];
+        [JsonPropertyName("assets")] public AssetGitHub[] Assets { get; set; } = [];
     }
 
     private sealed class AssetGitHub
     {
-        [JsonPropertyName("name")]
-        public string Name { get; set; } = string.Empty;
-
-        [JsonPropertyName("browser_download_url")]
-        public string DownloadUrl { get; set; } = string.Empty;
+        [JsonPropertyName("name")] public string Name { get; set; } = "";
+        [JsonPropertyName("browser_download_url")] public string DownloadUrl { get; set; } = "";
     }
 }
