@@ -22,7 +22,7 @@ namespace UGotchaT.Nucleo
             {
                 "Windows" => Plataforma.Windows,
                 "Linux" or "FreeBSD" or "NetBSD" or "OpenBSD" or "BSD" => Plataforma.Linux,
-                var otro => throw new PlatformNotSupportedException($"Plataforma no soportada: {otro}")
+                var otro => throw new PlatformNotSupportedException($"Sistema Operativo no soportado ({otro})")
             };
         }
 
