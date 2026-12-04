@@ -1,201 +1,559 @@
 [gd_scene format=3 uid="uid://dvuutcsprbygb"]
 
 [ext_resource type="Script" uid="uid://bu4xt8t3mrefk" path="res://Scripts/Aplicacion.cs" id="1_y0jmx"]
-[ext_resource type="Texture2D" uid="uid://yg7cr7t8eeor" path="res://Graficos/UI/MenuUI.png" id="2_7h34r"]
 
-[node name="APLICACION" type="Control" unique_id=1852000097 node_paths=PackedStringArray("CtrlIntro", "_btnEntrar", "_btnActualizar", "_btnSalir", "_barraActualizacion", "_mensajeActualizacion", "CtrlAplicacion", "_campoLink", "_btnMP3", "_btnMP4", "_btnAtras", "_barraDescarga", "_mensajeDescarga")]
-texture_filter = 1
+[sub_resource type="StyleBoxFlat" id="Tarjeta"]
+content_margin_left = 32.0
+content_margin_top = 28.0
+content_margin_right = 32.0
+content_margin_bottom = 28.0
+bg_color = Color(0.09, 0.102, 0.129, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.149, 0.169, 0.212, 1.0)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="BtnNormal"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.122, 0.137, 0.173, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.149, 0.169, 0.212, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="BtnHover"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.153, 0.173, 0.216, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22, 0.25, 0.31, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="BtnPressed"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.184, 0.208, 0.259, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.149, 0.169, 0.212, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="BtnDisabled"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.102, 0.114, 0.141, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.12, 0.13, 0.16, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="Foco"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.357, 0.549, 1.0, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="PrimNormal"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.357, 0.549, 1.0, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="PrimHover"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.435, 0.608, 1.0, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="PrimPressed"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.29, 0.471, 0.878, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="PrimDisabled"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.2, 0.27, 0.42, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="PeligroNormal"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.898, 0.282, 0.302, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="PeligroHover"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.95, 0.36, 0.38, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="PlanoNormal"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+draw_center = false
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="PlanoHover"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.122, 0.137, 0.173, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="Campo"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.071, 0.078, 0.098, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.149, 0.169, 0.212, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="CampoFoco"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.071, 0.078, 0.098, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.357, 0.549, 1.0, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="BarraFondo"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.122, 0.137, 0.173, 1.0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="BarraRelleno"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.357, 0.549, 1.0, 1.0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 6
+
+[sub_resource type="Theme" id="Tema"]
+default_font_size = 15
+Button/colors/font_color = Color(0.902, 0.91, 0.933, 1.0)
+Button/colors/font_hover_color = Color(1, 1, 1, 1.0)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1.0)
+Button/colors/font_focus_color = Color(0.902, 0.91, 0.933, 1.0)
+Button/colors/font_disabled_color = Color(0.4, 0.42, 0.47, 1.0)
+Button/styles/normal = SubResource("BtnNormal")
+Button/styles/hover = SubResource("BtnHover")
+Button/styles/pressed = SubResource("BtnPressed")
+Button/styles/disabled = SubResource("BtnDisabled")
+Button/styles/focus = SubResource("Foco")
+Label/colors/font_color = Color(0.902, 0.91, 0.933, 1.0)
+LineEdit/colors/font_color = Color(0.902, 0.91, 0.933, 1.0)
+LineEdit/colors/font_placeholder_color = Color(0.4, 0.42, 0.47, 1.0)
+LineEdit/colors/caret_color = Color(0.902, 0.91, 0.933, 1.0)
+LineEdit/styles/normal = SubResource("Campo")
+LineEdit/styles/focus = SubResource("CampoFoco")
+LineEdit/styles/read_only = SubResource("Campo")
+PanelContainer/styles/panel = SubResource("Tarjeta")
+ProgressBar/styles/background = SubResource("BarraFondo")
+ProgressBar/styles/fill = SubResource("BarraRelleno")
+RichTextLabel/colors/default_color = Color(0.545, 0.576, 0.655, 1.0)
+RichTextLabel/font_sizes/normal_font_size = 14
+Titulo/base_type = &"Label"
+Titulo/font_sizes/font_size = 34
+Subtitulo/base_type = &"Label"
+Subtitulo/font_sizes/font_size = 20
+Secundario/base_type = &"Label"
+Secundario/colors/font_color = Color(0.545, 0.576, 0.655, 1.0)
+Secundario/font_sizes/font_size = 13
+Primario/base_type = &"Button"
+Primario/colors/font_color = Color(1, 1, 1, 1.0)
+Primario/colors/font_focus_color = Color(1, 1, 1, 1.0)
+Primario/colors/font_disabled_color = Color(0.6, 0.65, 0.75, 1.0)
+Primario/styles/normal = SubResource("PrimNormal")
+Primario/styles/hover = SubResource("PrimHover")
+Primario/styles/pressed = SubResource("PrimPressed")
+Primario/styles/disabled = SubResource("PrimDisabled")
+Peligro/base_type = &"Button"
+Peligro/colors/font_color = Color(1, 1, 1, 1.0)
+Peligro/colors/font_focus_color = Color(1, 1, 1, 1.0)
+Peligro/styles/normal = SubResource("PeligroNormal")
+Peligro/styles/hover = SubResource("PeligroHover")
+Peligro/styles/pressed = SubResource("PeligroNormal")
+Plano/base_type = &"Button"
+Plano/colors/font_color = Color(0.545, 0.576, 0.655, 1.0)
+Plano/styles/normal = SubResource("PlanoNormal")
+Plano/styles/hover = SubResource("PlanoHover")
+Plano/styles/pressed = SubResource("PlanoHover")
+Plano/styles/focus = SubResource("PlanoNormal")
+
+[node name="APLICACION" type="Control" unique_id=1852000097 node_paths=PackedStringArray("CtrlIntro", "_btnEntrar", "_btnActualizar", "_btnSalir", "_barraActualizacion", "_mensajeActualizacion", "CtrlAplicacion", "_campoLink", "_btnMP3", "_btnMP4", "_btnCancelar", "_btnAtras", "_btnCarpeta", "_textoCarpeta", "_dialogoCarpeta", "_barraDescarga", "_mensajeDescarga")]
 layout_mode = 3
-anchors_preset = 0
-offset_right = 1366.0
-offset_bottom = 768.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Tema")
 script = ExtResource("1_y0jmx")
 CtrlIntro = NodePath("MenuIntro")
-_btnEntrar = NodePath("MenuIntro/BtnEntrar")
-_btnActualizar = NodePath("MenuIntro/BtnActualizar")
-_btnSalir = NodePath("MenuIntro/BtnSalir")
-_barraActualizacion = NodePath("MenuIntro/ProgresoDescarga")
-_mensajeActualizacion = NodePath("MenuIntro/TextoActualizador")
+_btnEntrar = NodePath("MenuIntro/Centro/Tarjeta/VBox/BtnEntrar")
+_btnActualizar = NodePath("MenuIntro/Centro/Tarjeta/VBox/BtnActualizar")
+_btnSalir = NodePath("MenuIntro/Centro/Tarjeta/VBox/BtnSalir")
+_barraActualizacion = NodePath("MenuIntro/Centro/Tarjeta/VBox/ProgresoActualizacion")
+_mensajeActualizacion = NodePath("MenuIntro/Centro/Tarjeta/VBox/TextoActualizador")
 CtrlAplicacion = NodePath("MenuAplicacion")
-_campoLink = NodePath("MenuAplicacion/CampoEnlaceDescarga")
-_btnMP3 = NodePath("MenuAplicacion/BtnMP3")
-_btnMP4 = NodePath("MenuAplicacion/BtnMP4")
-_btnAtras = NodePath("MenuAplicacion/BtnAtras")
-_barraDescarga = NodePath("MenuAplicacion/ProgresoDescarga")
-_mensajeDescarga = NodePath("MenuAplicacion/MensajeDescarga")
+_campoLink = NodePath("MenuAplicacion/Centro/Tarjeta/VBox/CampoEnlace")
+_btnMP3 = NodePath("MenuAplicacion/Centro/Tarjeta/VBox/FilaBotones/BtnMP3")
+_btnMP4 = NodePath("MenuAplicacion/Centro/Tarjeta/VBox/FilaBotones/BtnMP4")
+_btnCancelar = NodePath("MenuAplicacion/Centro/Tarjeta/VBox/FilaBotones/BtnCancelar")
+_btnAtras = NodePath("MenuAplicacion/Centro/Tarjeta/VBox/Cabecera/BtnAtras")
+_btnCarpeta = NodePath("MenuAplicacion/Centro/Tarjeta/VBox/FilaCarpeta/BtnCarpeta")
+_textoCarpeta = NodePath("MenuAplicacion/Centro/Tarjeta/VBox/FilaCarpeta/TextoCarpeta")
+_dialogoCarpeta = NodePath("MenuAplicacion/DialogoCarpeta")
+_barraDescarga = NodePath("MenuAplicacion/Centro/Tarjeta/VBox/ProgresoDescarga")
+_mensajeDescarga = NodePath("MenuAplicacion/Centro/Tarjeta/VBox/MensajeDescarga")
 
-[node name="MenuIntro" type="Control" parent="." unique_id=1670866382]
-texture_filter = 1
-anchors_preset = 0
-offset_right = 1366.0
-offset_bottom = 768.0
+[node name="Fondo" type="ColorRect" parent="." unique_id=795425564]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.059, 0.067, 0.082, 1.0)
 
-[node name="FondoUI" type="TextureRect" parent="MenuIntro" unique_id=753306974]
-layout_mode = 0
-offset_right = 1366.0
-offset_bottom = 768.0
-texture = ExtResource("2_7h34r")
-stretch_mode = 2
+[node name="MenuIntro" type="Control" parent="." unique_id=2135525362]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="TextoTitulo" type="RichTextLabel" parent="MenuIntro" unique_id=1321849014]
-texture_filter = 1
-layout_mode = 0
-offset_left = 435.0
-offset_top = 102.0
-offset_right = 940.0
-offset_bottom = 307.0
-bbcode_enabled = true
-text = "UGotchaT
-Descarga vídeos y músca de YouTube sin complicaciones"
-fit_content = true
-scroll_active = false
+[node name="Centro" type="CenterContainer" parent="MenuIntro" unique_id=423946139]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Tarjeta" type="PanelContainer" parent="MenuIntro/Centro" unique_id=947876999]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="MenuIntro/Centro/Tarjeta" unique_id=1497871144]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Titulo" type="Label" parent="MenuIntro/Centro/Tarjeta/VBox" unique_id=203694312]
+layout_mode = 2
+theme_type_variation = &"Titulo"
+text = "UGotchaT"
 horizontal_alignment = 1
 
-[node name="TextoCopyRight" type="RichTextLabel" parent="MenuIntro" unique_id=2112391224]
-texture_filter = 1
-layout_mode = 0
-offset_left = 993.0
-offset_top = 728.0
-offset_right = 1400.0
-offset_bottom = 797.0
-bbcode_enabled = true
-text = "Copyright 2026 MonshouNoMarth"
-fit_content = true
-scroll_active = false
+[node name="Subtitulo" type="Label" parent="MenuIntro/Centro/Tarjeta/VBox" unique_id=255555737]
+layout_mode = 2
+theme_type_variation = &"Secundario"
+text = "Descarga vídeos y música sin complicaciones"
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="TextoDisclaimer" type="RichTextLabel" parent="MenuIntro" unique_id=2146049101]
-texture_filter = 1
-layout_mode = 0
-offset_left = 26.0
-offset_top = 714.0
-offset_right = 951.0
-offset_bottom = 783.0
-bbcode_enabled = true
-text = "Disclaimer: Esta aplicación es para entretenimiento y de coste 0. Si alguien monetiza con dicha app, denuncia el enlace."
-fit_content = true
-scroll_active = false
-horizontal_alignment = 1
+[node name="Espacio" type="Control" parent="MenuIntro/Centro/Tarjeta/VBox" unique_id=1863673106]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
 
-[node name="TextoActualizador" type="RichTextLabel" parent="MenuIntro" unique_id=886579710]
-texture_filter = 1
-layout_mode = 0
-offset_left = 948.0
-offset_top = 579.0
-offset_right = 1342.0
-offset_bottom = 648.0
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-horizontal_alignment = 1
+[node name="BtnEntrar" type="Button" parent="MenuIntro/Centro/Tarjeta/VBox" unique_id=1250797845]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_type_variation = &"Primario"
+text = "Entrar"
 
-[node name="BtnEntrar" type="Button" parent="MenuIntro" unique_id=437475523]
-texture_filter = 1
-layout_mode = 0
-offset_left = 566.0
-offset_top = 254.0
-offset_right = 815.0
-offset_bottom = 312.0
-text = "ENTRAR"
+[node name="BtnActualizar" type="Button" parent="MenuIntro/Centro/Tarjeta/VBox" unique_id=302142728]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Actualizar binarios"
 
-[node name="BtnActualizar" type="Button" parent="MenuIntro" unique_id=778395729]
-texture_filter = 1
-layout_mode = 0
-offset_left = 567.0
-offset_top = 331.0
-offset_right = 816.0
-offset_bottom = 389.0
-text = "ACTUALIZAR"
+[node name="BtnSalir" type="Button" parent="MenuIntro/Centro/Tarjeta/VBox" unique_id=885310972]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Salir"
 
-[node name="BtnSalir" type="Button" parent="MenuIntro" unique_id=1676589258]
-texture_filter = 1
-layout_mode = 0
-offset_left = 570.0
-offset_top = 406.0
-offset_right = 819.0
-offset_bottom = 464.0
-text = "SALIR"
-
-[node name="ProgresoDescarga" type="ProgressBar" parent="MenuIntro" unique_id=590806683]
-texture_filter = 1
-layout_mode = 0
-offset_left = 17.0
-offset_top = 652.0
-offset_right = 1343.0
-offset_bottom = 679.0
+[node name="ProgresoActualizacion" type="ProgressBar" parent="MenuIntro/Centro/Tarjeta/VBox" unique_id=1351527726]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
 show_percentage = false
 
-[node name="MenuAplicacion" type="Control" parent="." unique_id=540879050]
-visible = false
-texture_filter = 1
-anchors_preset = 0
-offset_right = 1366.0
-offset_bottom = 768.0
-
-[node name="FondoUI" type="TextureRect" parent="MenuAplicacion" unique_id=49581104]
-layout_mode = 0
-offset_right = 1366.0
-offset_bottom = 768.0
-texture = ExtResource("2_7h34r")
-stretch_mode = 2
-
-[node name="TextoInstrucciones" type="RichTextLabel" parent="MenuAplicacion" unique_id=1847188429]
-layout_mode = 0
-offset_left = 50.0
-offset_top = 125.0
-offset_right = 1342.0
-offset_bottom = 256.0
+[node name="TextoActualizador" type="RichTextLabel" parent="MenuIntro/Centro/Tarjeta/VBox" unique_id=224551738]
+layout_mode = 2
 bbcode_enabled = true
-text = "PASOS:
-1) Pega el enlace del vídeo o de la lista de reproducción en el campo de texto. Estos vídeos deben de ser públicos para no generar errores en la aplicación.
-2) Puedes escoger entre formato vídeo (.mp4) o audio (.mp3).
-3) Automáticamente se limpiará el campo de texto y el / los vídeo(s) se guardará(n) en la carpeta Descargas de tu equipo.
-4) Sugerencia: Se recomienda almacenarlos en un medio físico para su conservación."
-
-[node name="CampoEnlaceDescarga" type="LineEdit" parent="MenuAplicacion" unique_id=1282497379]
-layout_mode = 0
-offset_left = 50.0
-offset_top = 302.0
-offset_right = 1218.0
-offset_bottom = 333.0
-placeholder_text = "Pega el enlace del vídeo o de la lista de reproducción aquí y pulsa en cualquiera de las dos opciones presentes."
-
-[node name="BtnMP3" type="Button" parent="MenuAplicacion" unique_id=1240736242]
-layout_mode = 0
-offset_left = 370.0
-offset_top = 435.0
-offset_right = 605.0
-offset_bottom = 503.0
-text = "Descargar .MP3"
-
-[node name="BtnMP4" type="Button" parent="MenuAplicacion" unique_id=20621121]
-layout_mode = 0
-offset_left = 850.0
-offset_top = 435.0
-offset_right = 1085.0
-offset_bottom = 503.0
-text = "Descargar .MP4"
-
-[node name="BtnAtras" type="Button" parent="MenuAplicacion" unique_id=1920363276]
-layout_mode = 0
-offset_left = 1265.0
-offset_top = 28.0
-offset_right = 1343.0
-offset_bottom = 96.0
-text = "<-"
-
-[node name="ProgresoDescarga" type="ProgressBar" parent="MenuAplicacion" unique_id=1964016039]
-layout_mode = 0
-offset_left = 17.0
-offset_top = 632.0
-offset_right = 1343.0
-offset_bottom = 659.0
-
-[node name="MensajeDescarga" type="RichTextLabel" parent="MenuAplicacion" unique_id=1638163771]
-layout_mode = 0
-offset_left = 224.0
-offset_top = 534.0
-offset_right = 1047.0
-offset_bottom = 632.0
-bbcode_enabled = true
+fit_content = true
+scroll_active = false
 horizontal_alignment = 1
+
+[node name="Pie" type="HBoxContainer" parent="MenuIntro" unique_id=2053574602]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -40.0
+offset_right = -24.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Disclaimer" type="Label" parent="MenuIntro/Pie" unique_id=1189709946]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Secundario"
+text = "Uso personal y gratuito. Si alguien monetiza esta app, denuncia el enlace."
+text_overrun_behavior = 3
+
+[node name="Copyright" type="Label" parent="MenuIntro/Pie" unique_id=561060838]
+layout_mode = 2
+theme_type_variation = &"Secundario"
+text = "© 2026 MonshouNoMarth"
+
+[node name="MenuAplicacion" type="Control" parent="." unique_id=180521324]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Centro" type="CenterContainer" parent="MenuAplicacion" unique_id=284570285]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Tarjeta" type="PanelContainer" parent="MenuAplicacion/Centro" unique_id=1031247021]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="MenuAplicacion/Centro/Tarjeta" unique_id=998017869]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Cabecera" type="HBoxContainer" parent="MenuAplicacion/Centro/Tarjeta/VBox" unique_id=250013383]
+layout_mode = 2
+
+[node name="Titulo" type="Label" parent="MenuAplicacion/Centro/Tarjeta/VBox/Cabecera" unique_id=616819858]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Subtitulo"
+text = "Nueva descarga"
+
+[node name="BtnAtras" type="Button" parent="MenuAplicacion/Centro/Tarjeta/VBox/Cabecera" unique_id=294804716]
+layout_mode = 2
+theme_type_variation = &"Plano"
+text = "← Volver"
+
+[node name="Instrucciones" type="Label" parent="MenuAplicacion/Centro/Tarjeta/VBox" unique_id=1283364967]
+custom_minimum_size = Vector2(0, 0)
+layout_mode = 2
+theme_type_variation = &"Secundario"
+text = "Pega el enlace de un vídeo o lista de reproducción pública, elige la carpeta y el formato."
+autowrap_mode = 3
+
+[node name="Espacio" type="Control" parent="MenuAplicacion/Centro/Tarjeta/VBox" unique_id=1011648019]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+
+[node name="CampoEnlace" type="LineEdit" parent="MenuAplicacion/Centro/Tarjeta/VBox" unique_id=226938843]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+placeholder_text = "https://…"
+clear_button_enabled = true
+
+[node name="FilaCarpeta" type="HBoxContainer" parent="MenuAplicacion/Centro/Tarjeta/VBox" unique_id=1875651415]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnCarpeta" type="Button" parent="MenuAplicacion/Centro/Tarjeta/VBox/FilaCarpeta" unique_id=1314302567]
+layout_mode = 2
+text = "Carpeta…"
+
+[node name="TextoCarpeta" type="Label" parent="MenuAplicacion/Centro/Tarjeta/VBox/FilaCarpeta" unique_id=365862673]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Secundario"
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="FilaBotones" type="HBoxContainer" parent="MenuAplicacion/Centro/Tarjeta/VBox" unique_id=2134632750]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnMP3" type="Button" parent="MenuAplicacion/Centro/Tarjeta/VBox/FilaBotones" unique_id=579402028]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Primario"
+text = "Audio · MP3"
+
+[node name="BtnMP4" type="Button" parent="MenuAplicacion/Centro/Tarjeta/VBox/FilaBotones" unique_id=1454258844]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Primario"
+text = "Vídeo · MP4"
+
+[node name="BtnCancelar" type="Button" parent="MenuAplicacion/Centro/Tarjeta/VBox/FilaBotones" unique_id=1447402586]
+visible = false
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Peligro"
+text = "Cancelar"
+
+[node name="ProgresoDescarga" type="ProgressBar" parent="MenuAplicacion/Centro/Tarjeta/VBox" unique_id=1351976312]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+show_percentage = false
+
+[node name="MensajeDescarga" type="RichTextLabel" parent="MenuAplicacion/Centro/Tarjeta/VBox" unique_id=2135189460]
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="DialogoCarpeta" type="FileDialog" parent="MenuAplicacion" unique_id=232847736]
+title = "Elegir carpeta de destino"
+size = Vector2i(800, 500)
+ok_button_text = "Seleccionar"
+file_mode = 2
+access = 2
+use_native_dialog = true

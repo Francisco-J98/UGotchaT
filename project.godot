@@ -12,16 +12,13 @@ config_version=5
 
 config/name="UGotchaT"
 run/main_scene="uid://dvuutcsprbygb"
-config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 
 [display]
 
-window/size/viewport_width=1366
-window/size/viewport_height=768
-window/size/resizable=false
-window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/size/viewport_width=960
+window/size/viewport_height=640
 
 [dotnet]
 
@@ -34,3 +31,4 @@ project/assembly_name="UGotchaT"
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+environment/defaults/default_clear_color=Color(0.059, 0.067, 0.082, 1)
